@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marvis Typing - Simple Version</title>
+  <style>
+    body {font-family: Arial, sans-serif; background: #0f1724; color: #e6eef8; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0;}
+    .container {background: #0b1220; padding: 20px; border-radius: 10px; width: 90%; max-width: 700px;}
+    h1 {text-align: center;}
+    .phrase {background: #071833; padding: 15px; border-radius: 8px; margin-bottom: 10px; font-size: 18px;}
+    .char.correct {color: #84ffca;}
+    .char.incorrect {color: #ff9b9b;}
+    .char.current {border-left: 2px solid #7dd3fc;}
+    input {width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #333; background: #071833; color: #e6eef8; margin-bottom: 10px;}
+    button {padding: 8px 12px; margin-right: 5px; border: none; border-radius: 5px; cursor: pointer; background: #7dd3fc; color: #000;}
+    .stats {display: flex; justify-content: space-between; margin-bottom: 10px;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Marvis Typing</h1>
+    <div class="stats">
+      <div>Time: <span id="time">60</span>s</div>
+      <div>WPM: <span id="wpm">0</span></div>
+      <div>Accuracy: <span id="acc">100%</span></div>
+    </div>
+    <div id="phrase" class="phrase"></div>
+    <input id="input" placeholder="Start typing here..." autocomplete="off" />
+    <div>
+      <button id="restart">Restart</button>
+      <button id="next">Next</button>
+    </div>
+  </div>
+
+  <script>
+    // Simple phrases to type
+    const PHRASES = [
+      "The quick brown fox jumps over the lazy dog.",
+      "Practice typing every day.",
+      "JavaScript makes web pages interactive."
+    ];
+
+    const TIME_LIMIT = 60;
+
+    let currentPhraseIndex = 0;
+    let chars = [];
+    let pos = 0;
+    let timer = null;
+    let timeLeft = TIME_LIMIT;
+    let totalTyped = 0;
+    let correctTyped = 0;
+    let started = false;
+
+    const phraseEl = document.getElementById('phrase');
+    const inputEl = document.getElementById('input');
+    const timeEl = document.getElementById('time');
+    const wpmEl = document.getElementById('wpm');
+    const accEl = document.getElementById('acc');
+    const restartBtn = document.getElementById('restart');
+    const nextBtn = document.getElementById('next');
+
+    function showPhrase() {
+      const text = PHRASES[currentPhraseIndex];
+      phraseEl.innerHTML = '';
+      chars = text.split('');
+      chars.forEach((ch, i) => {
+        const span = document.createElement('span');
+        span.textContent = ch;
+        span.className = 'char';
+        span.dataset.index = i;
+        phraseEl.appendChild(span);
+      });
+      pos = 0;
+      highlightCurrent();
+    }
+
+    function highlightCurrent() {
+      phraseEl.querySelectorAll('.char').forEach(c => c.classList.remove('current'));
+      const current = phraseEl.querySelector('.char[data-index="' + pos + '"]');
+      if (current) current.classList.add('current');
+    }
+
+    function startTimer() {
+      if (started) return;
+      started = true;
+      timeLeft = TIME_LIMIT;
+      timer = setInterval(() => {
+        timeLeft--;
+        timeEl.textContent = timeLeft;
+        if (timeLeft <= 0) stopTyping();
+      }, 1000);
+    }
+
+    function stopTyping() {
+      clearInterval(timer);
+      inputEl.disabled = true;
+      alert(`Time's up! WPM: ${wpmEl.textContent}, Accuracy: ${accEl.textContent}`);
+    }
+
+    function resetTyping() {
+      clearInterval(timer);
+      started = false;
+      timeLeft = TIME_LIMIT;
+      totalTyped = 0;
+      correctTyped = 0;
+      inputEl.value = '';
+      inputEl.disabled = false;
+      timeEl.textContent = timeLeft;
+      wpmEl.textContent = '0';
+      accEl.textContent = '100%';
+      showPhrase();
+      inputEl.focus();
+    }
+
+    function nextPhrase() {
+      currentPhraseIndex = (currentPhraseIndex + 1) % PHRASES.length;
+      resetTyping();
+    }
+
+    function updateStats() {
+      const minutes = (TIME_LIMIT - timeLeft) / 60 || 1/60;
+      const wpm = Math.round((correctTyped / 5) / minutes);
+      const accuracy = totalTyped === 0 ? 100 : Math.round((correctTyped / totalTyped) * 100);
+      wpmEl.textContent = isFinite(wpm) ? wpm : 0;
+      accEl.textContent = accuracy + '%';
+    }
+
+    inputEl.addEventListener('input', () => {
+      if (!started && inputEl.value.length > 0) startTimer();
+      const typedChars = inputEl.value.split('');
+      totalTyped = typedChars.length;
+      correctTyped = 0;
+      const spans = phraseEl.querySelectorAll('.char');
+      spans.forEach((span, i) => {
+        span.classList.remove('correct', 'incorrect');
+        if (typedChars[i] === span.textContent) correctTyped++;
+        else if (typedChars[i]) span.classList.add('incorrect');
+        else span.classList.remove('incorrect');
+      });
+      pos = Math.min(chars.length - 1, typedChars.length);
+      highlightCurrent();
+      updateStats();
+      if (typedChars.length >= chars.length) setTimeout(nextPhrase, 500);
+    });
+
+    restartBtn.addEventListener('click', resetTyping);
+    nextBtn.addEventListener('click', nextPhrase);
+
+    showPhrase();
+  </script>
+</body>
+</html>
